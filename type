@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Key-Quest: Evergreen Primary School</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ================= BASE ================= */
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    font-family: 'Quicksand', sans-serif;
+    min-height: 100%;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ================= THEMES ================= */
+:root {
+    --bg1: #f3e8ff;
+    --bg2: #e9d5ff;
+    --accent: #a78bfa;
+    --glow: #8b5cf6;
+}
+
+body.level-1 {
+    --bg1: #f3e8ff;
+    --bg2: #e9d5ff;
+    --accent: #a78bfa;
+    --glow: #8b5cf6;
+}
+
+body.level-2 {
+    --bg1: #e0f2fe;
+    --bg2: #bae6fd;
+    --accent: #38bdf8;
+    --glow: #0284c7;
+}
+
+body.level-3 {
+    --bg1: #dcfce7;
+    --bg2: #bbf7d0;
+    --accent: #22c55e;
+    --glow: #15803d;
+}
+
+body.level-4 {
+    --bg1: #fef9c3;
+    --bg2: #fde68a;
+    --accent: #f59e0b;
+    --glow: #b45309;
+}
+
+/* ================= BACKGROUND ================= */
+.background {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    background-size: 300% 300%;
+    animation: bgFlow 14s ease infinite;
+    z-index: -2;
+}
+
+@keyframes bgFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* ================= FLOATING BUBBLES ================= */
+.bubbles span {
+    position: absolute;
+    bottom: -80px;
+    width: 20px;
+    height: 20px;
+    background: rgba(255,255,255,0.35);
+    border-radius: 50%;
+    animation: floatUp 20s linear infinite;
+}
+
+.bubbles span:nth-child(odd) {
+    width: 14px;
+    height: 14px;
+    opacity: 0.25;
+}
+
+@keyframes floatUp {
+    from { transform: translateY(0); }
+    to { transform: translateY(-120vh); }
+}
+
+/* ================= CALM MODE ================= */
+body.calm .background {
+    animation: none;
+}
+
+body.calm .bubbles {
+    display: none;
+}
+
+body.calm .v-key.active-hint {
+    animation: none;
+}
+
+/* ================= GAME UI ================= */
+.bubble-font { font-family: 'Fredoka One', cursive; }
+
+.v-key {
+    box-shadow: 0 4px 0 var(--glow);
+    background: white;
+    border-radius: 0.75rem;
+    font-weight: bold;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    transition: transform 0.05s;
+}
+
+.v-key.pressed {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--glow);
+}
+
+.v-key.active-hint {
+    background: var(--accent);
+    color: white;
+    animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+    from { box-shadow: 0 0 6px var(--accent); }
+    to { box-shadow: 0 0 16px var(--accent); }
+}
+
+/* ================= ACCESSIBILITY ================= */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+</style>
+</head>
+
+<body id="gameBody" class="level-1 calm">
+
+<!-- Background -->
+<div class="background"></div>
+
+<!-- Floating bubbles -->
+<div class="bubbles">
+    <span style="left:10%"></span>
+    <span style="left:25%"></span>
+    <span style="left:40%"></span>
+    <span style="left:60%"></span>
+    <span style="left:75%"></span>
+    <span style="left:90%"></span>
+</div>
+
+<!-- Game Container -->
+<div class="max-w-5xl w-full px-6 flex flex-col items-center">
+
+    <!-- Header -->
+    <div class="flex justify-between w-full mb-4 items-center bg-white/80 p-5 rounded-3xl shadow-sm">
+        <div class="flex gap-8">
+            <div>
+                <p class="text-xs text-gray-400">Score</p>
+                <p id="score" class="text-4xl bubble-font" style="color:var(--accent)">0</p>
+            </div>
+            <div>
+                <p class="text-xs text-gray-400">Level</p>
+                <p id="level" class="text-4xl bubble-font" style="color:var(--accent)">1</p>
+            </div>
+        </div>
+
+        <div class="text-right">
+            <h1 class="text-2xl bubble-font" style="color:var(--accent)">KEY-QUEST</h1>
+            <p class="font-bold text-green-700">Evergreen Primary School</p>
+        </div>
+    </div>
+
+    <!-- Target -->
+    <div class="bg-white rounded-[40px] p-6 w-full flex flex-col items-center shadow-xl mb-6">
+        <span id="targetChar" class="text-[90px] bubble-font" style="color:var(--glow)">A</span>
+        <div id="message" class="font-bold mt-2" style="color:var(--accent)"></div>
+    </div>
+
+    <!-- Calm Toggle -->
+    <button onclick="toggleCalm()" class="mb-4 text-sm underline text-gray-600">
+        Toggle Calm Mode
+    </button>
+
+</div>
+
+<script>
+/* ===== CALM MODE ===== */
+function toggleCalm() {
+    document.body.classList.toggle('calm');
+}
+
+/* ===== LEVEL THEME ===== */
+function updateTheme(level) {
+    document.body.className = `level-${level} ${level === 1 ? 'calm' : ''}`;
+}
+</script>
+
+</body>
+</html>
